@@ -12,6 +12,8 @@ using Soenneker.Utils.HttpClientCache.Abstract;
 namespace Soenneker.Facebook.HttpClients;
 public sealed class FacebookOpenApiHttpClient : IFacebookOpenApiHttpClient
 {
+    private readonly string _httpClientCacheKey = $"{nameof(FacebookOpenApiHttpClient)}:{Guid.NewGuid():N}";
+
     private readonly IHttpClientCache _httpClientCache;
     private readonly IConfiguration _config;
 
@@ -25,7 +27,7 @@ public sealed class FacebookOpenApiHttpClient : IFacebookOpenApiHttpClient
 
     public ValueTask<HttpClient> Get(CancellationToken cancellationToken = default)
     {
-        return _httpClientCache.Get(nameof(FacebookOpenApiHttpClient), (config: _config, baseUrl: _config["Facebook:ClientBaseUrl"] ?? _prodBaseUrl), static state =>
+        return _httpClientCache.Get(_httpClientCacheKey, (config: _config, baseUrl: _config["Facebook:ClientBaseUrl"] ?? _prodBaseUrl), static state =>
         {
             var apiKey = state.config.GetStringStrict("Facebook:AccessToken");
             string authHeaderName = state.config["Facebook:AuthHeaderName"] ?? "Authorization";
@@ -45,11 +47,11 @@ public sealed class FacebookOpenApiHttpClient : IFacebookOpenApiHttpClient
 
     public void Dispose()
     {
-        _httpClientCache.RemoveSync(nameof(FacebookOpenApiHttpClient));
+        _httpClientCache.RemoveSync(_httpClientCacheKey);
     }
 
     public ValueTask DisposeAsync()
     {
-        return _httpClientCache.Remove(nameof(FacebookOpenApiHttpClient));
+        return _httpClientCache.Remove(_httpClientCacheKey);
     }
 }
