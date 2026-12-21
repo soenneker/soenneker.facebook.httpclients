@@ -17,7 +17,7 @@ public sealed class FacebookOpenApiHttpClient : IFacebookOpenApiHttpClient
     private readonly IHttpClientCache _httpClientCache;
     private readonly IConfiguration _config;
 
-    private const string _prodBaseUrl = "https://graph.facebook.com/v26.0";
+    private static readonly Uri _prodBaseUrl = new("https://graph.facebook.com/v26.0");
 
     public FacebookOpenApiHttpClient(IHttpClientCache httpClientCache, IConfiguration config)
     {
@@ -27,16 +27,16 @@ public sealed class FacebookOpenApiHttpClient : IFacebookOpenApiHttpClient
 
     public ValueTask<HttpClient> Get(CancellationToken cancellationToken = default)
     {
-        return _httpClientCache.Get(_httpClientCacheKey, (config: _config, baseUrl: _config["Facebook:ClientBaseUrl"] ?? _prodBaseUrl), static state =>
+        return _httpClientCache.Get(_httpClientCacheKey, _config, static config =>
         {
-            var apiKey = state.config.GetStringStrict("Facebook:AccessToken");
-            string authHeaderName = state.config["Facebook:AuthHeaderName"] ?? "Authorization";
-            string authHeaderValueTemplate = state.config["Facebook:AuthHeaderValueTemplate"] ?? "Bearer {token}";
+            var apiKey = config.GetStringStrict("Facebook:AccessToken");
+            string authHeaderName = config["Facebook:AuthHeaderName"] ?? "Authorization";
+            string authHeaderValueTemplate = config["Facebook:AuthHeaderValueTemplate"] ?? "Bearer {token}";
             string authHeaderValue = authHeaderValueTemplate.Replace("{token}", apiKey, StringComparison.Ordinal);
 
             return new HttpClientOptions
             {
-                BaseAddress = new Uri(state.baseUrl),
+                BaseAddress = config["Facebook:ClientBaseUrl"] is { } url ? new Uri(url) : _prodBaseUrl,
                 DefaultRequestHeaders = new Dictionary<string, string>
                 {
                     {authHeaderName, authHeaderValue},
